@@ -137,3 +137,15 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Built models / artifacts (do not commit)
+onnx-bge-small/
+onnx-bge-small-int8/
+
+# Local caches
+*.log

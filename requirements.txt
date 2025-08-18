@@ -1,0 +1,13 @@
+fastapi==0.112.*
+uvicorn[standard]==0.30.*
+psycopg[binary]==3.2.*
+pgvector==0.2.*
+python-dotenv==1.*
+transformers==4.43.*
+sentence-transformers==3.0.*
+torch==2.3.*        # CPU build is fine here
+onnx==1.16.*
+onnxruntime==1.18.* # CPU
+optimum[onnxruntime]==1.21.*
+Pillow==10.*
+requests==2.32.*
