@@ -42,7 +42,7 @@ class SearchResponse(BaseModel):
 def root():
     return {
         "ok": True,
-        "message": "VRSS Discovery API",
+        "message": "releVR API",
         "try": ["/healthz", "/search?q=head%20strap%20for%20quest%203&device=Meta%20Quest%203&max_price=60&k=5", "/docs"]
     }
 
