@@ -34,6 +34,24 @@ DESCR = {
     "Headsets": ["Bundle", "Refurb", "Standard", "Pro Kit", "Starter Kit"],
 }
 
+# ---- category → image keywords (very small, easy to tweak) ----
+CATEGORY_KEYWORDS = {
+    "Head Straps": "vr,headset,strap",
+    "Cases": "vr,case,bag",
+    "Charging Docks": "vr,charging,dock,base",
+    "Cables": "usb-c,cable,wire",
+    "3D Printer Accessories": "3d-printer,tool,filament",
+}
+
+def image_for(category: str, sku: str) -> str:
+    """
+    Returns a stable Unsplash URL based on category words.
+    `sig` makes the image deterministic per SKU (so it doesn't change).
+    """
+    kw = CATEGORY_KEYWORDS.get(category, "vr,accessory")
+    sig = abs(hash(sku)) % 10000
+    return f"https://source.unsplash.com/640x480/?{kw}&sig={sig}"
+
 def mk_sku(prefix="VR"): return f"{prefix}-{uuid.uuid4().hex[:8].upper()}"
 
 def pick_price(cat: str) -> float:
@@ -52,19 +70,26 @@ def mk_title(brand: str, cat: str, device: str) -> str:
 def mk_item(cat: str):
     device = random.choice(DEVICES)
     brand  = random.choice(BRANDS)
+    sku    = mk_sku()  # generate first so we can make a stable image URL
     title  = mk_title(brand, cat, device)
     desc   = f"{title} – compatible with {device}. Premium build, lightweight."
     price  = pick_price(cat)
-    comp = [device]
+    comp   = [device]
     if random.random() < 0.15:
         others = [d for d in DEVICES if d != device]
         comp += random.sample(others, k=1)
+
     return {
-        "sku": mk_sku(), "title": title, "description": desc, "brand": brand,
-        "category": cat, "price": price,
-        "image_url": "https://picsum.photos/seed/" + uuid.uuid4().hex[:6] + "/640/640",
-        "compatible_with": comp
+        "sku": sku,
+        "title": title,
+        "description": desc,
+        "brand": brand,
+        "category": cat,
+        "price": price,
+        "image_url": image_for(cat, sku),
+        "compatible_with": comp,
     }
+
 
 def main(n=600):
     with connect(DATABASE_URL, row_factory=dict_row) as conn, conn.cursor() as cur:
