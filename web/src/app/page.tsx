@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-img-element */
+
 "use client";
 
 import { useMemo, useState } from "react";
@@ -52,13 +54,15 @@ export default function Home() {
       if (maxPrice) params.set("max_price", maxPrice);
       const res = await fetch(`${API}/search?` + params.toString(), { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setHits(data.hits || []);
-    } catch (e: any) {
-      setErr(e.message || "Search failed");
+      const data: { hits?: Hit[] } = await res.json();
+      setHits(data.hits ?? []);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Search failed";
+      setErr(msg);
     } finally {
       setLoading(false);
     }
+
   }
 
   const titleHighlighter = useMemo(() => (t: string) => ({
