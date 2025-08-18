@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 type Hit = {
   sku: string;
@@ -13,10 +13,29 @@ type Hit = {
   why: string;
 };
 
+const STOPWORDS = new Set(["for", "the", "a", "an", "and", "of", "to", "vr"]);
+
+function highlightHTML(text: string, query: string) {
+  const terms = query
+    .toLowerCase()
+    .split(/[^a-z0-9+]/i)
+    .map(s => s.trim())
+    .filter(s => s && !STOPWORDS.has(s));
+  if (!terms.length) return text;
+
+  // Escape regex special chars
+  const escaped = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp("(" + escaped.join("|") + ")", "ig");
+  return text.replace(
+    re,
+    '<mark class="bg-yellow-200 rounded px-0.5">$1</mark>'
+  );
+}
+
 export default function Home() {
-  const [q, setQ] = useState("head strap for quest 3");
-  const [device, setDevice] = useState("Meta Quest 3");
-  const [maxPrice, setMaxPrice] = useState<string>("");
+  const [q, setQ] = useState("case for ps vr2");
+  const [device, setDevice] = useState("PS VR2");
+  const [maxPrice, setMaxPrice] = useState<string>("40");
   const [hits, setHits] = useState<Hit[]>([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -29,13 +48,8 @@ export default function Home() {
     setErr(null);
     setHits([]);
     try {
-      const params = new URLSearchParams({
-        q,
-        device,
-        k: "8",
-      });
+      const params = new URLSearchParams({ q, device, k: "12" });
       if (maxPrice) params.set("max_price", maxPrice);
-
       const res = await fetch(`${API}/search?` + params.toString(), { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -47,22 +61,40 @@ export default function Home() {
     }
   }
 
-  return (
-    <main className="min-h-screen bg-gray-50">
-      <div className="mx-auto max-w-5xl p-6">
-        <h1 className="text-2xl font-semibold mb-4">VR Super Store – Discovery MVP</h1>
+  const titleHighlighter = useMemo(() => (t: string) => ({
+    __html: highlightHTML(t, q),
+  }), [q]);
 
-        <form onSubmit={search} className="grid gap-3 md:grid-cols-4 bg-white p-4 rounded-2xl shadow">
+  return (
+    <main className="min-h-screen bg-neutral-50">
+      <div className="mx-auto max-w-6xl p-6">
+      <div  className="flex justify-center"> 
+        <header className="mb-4">
+          <h1 className="text-2xl font-semibold text-neutral-900">
+            VR Headset Accessories— Discovery MVP
+          </h1>
+          <h1 className="text-sm text-neutral-600">
+            Multimodal semantic search with device fit & price filters
+          </h1>
+        </header>
+      </div>
+
+
+        {/* Search Bar */}
+        <form
+          onSubmit={search}
+          className="grid gap-3 md:grid-cols-[1fr,220px,160px,140px] bg-white p-4 rounded-2xl shadow-md border border-neutral-200"
+        >
           <input
-            className="border rounded-xl px-3 py-2 md:col-span-2"
+            className="rounded-xl px-3 py-2 bg-white border border-neutral-300 text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black"
             value={q}
-            onChange={e => setQ(e.target.value)}
-            placeholder="Search (e.g., case for ps vr2)"
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search (e.g., head strap for quest 3)"
           />
           <select
-            className="border rounded-xl px-3 py-2"
+            className="rounded-xl px-3 py-2 bg-white border border-neutral-300 text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black"
             value={device}
-            onChange={e => setDevice(e.target.value)}
+            onChange={(e) => setDevice(e.target.value)}
           >
             <option>Meta Quest 3</option>
             <option>PS VR2</option>
@@ -70,39 +102,67 @@ export default function Home() {
             <option>DPVR E4</option>
           </select>
           <input
-            className="border rounded-xl px-3 py-2"
+            className="rounded-xl px-3 py-2 bg-white border border-neutral-300 text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-black"
             value={maxPrice}
-            onChange={e => setMaxPrice(e.target.value)}
-            placeholder="Max price (optional)"
+            onChange={(e) => setMaxPrice(e.target.value)}
+            placeholder="Max price"
             inputMode="numeric"
           />
           <button
             type="submit"
-            className="mt-2 md:mt-0 md:col-span-4 w-full md:w-auto bg-black text-white rounded-xl px-4 py-2"
+            className="bg-black text-white rounded-xl px-4 py-2 font-medium hover:bg-neutral-900 transition"
             disabled={loading}
           >
-            {loading ? "Searching..." : "Search"}
+            {loading ? "Searching…" : "Search"}
           </button>
         </form>
 
         {err && <div className="mt-4 text-red-600">{err}</div>}
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Results */}
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {hits.map((h) => (
-            <div key={h.sku} className="bg-white rounded-2xl shadow overflow-hidden">
-              <img src={h.image_url} alt={h.title} className="w-full h-48 object-cover" />
+            <article
+              key={h.sku}
+              className="bg-white rounded-2xl shadow-sm border border-neutral-200 overflow-hidden hover:shadow-md transition"
+            >
+              {/* If you later switch to next/image, remember to allow remote domains in next.config */}
+              <img
+                src={h.image_url}
+                alt={h.title}
+                className="w-full h-48 object-cover"
+                loading="lazy"
+              />
               <div className="p-4">
-                <div className="text-sm text-gray-500">{h.brand} · {h.category}</div>
-                <div className="font-medium mt-1">{h.title}</div>
-                <div className="mt-2 font-semibold">${h.price.toFixed(2)}</div>
-                <div className="mt-2 text-xs text-gray-600">{h.why || "semantic match"}</div>
+                <div className="flex items-center gap-2 text-xs text-neutral-600">
+                  <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5">
+                    {h.brand}
+                  </span>
+                  <span>•</span>
+                  <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5">
+                    {h.category}
+                  </span>
+                </div>
+
+                <h3
+                  className="mt-2 text-base font-semibold leading-snug text-neutral-900"
+                  dangerouslySetInnerHTML={titleHighlighter(h.title)}
+                />
+
+                <div className="mt-2 text-lg font-bold text-neutral-900">
+                  ${h.price.toFixed(2)}
+                </div>
+
+                <div className="mt-2 text-xs text-neutral-600">
+                  {h.why || "semantic match"}
+                </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
 
         {!loading && hits.length === 0 && (
-          <div className="mt-6 text-gray-500">No results yet — try searching.</div>
+          <div className="mt-8 text-neutral-600">No results yet — try searching.</div>
         )}
       </div>
     </main>
