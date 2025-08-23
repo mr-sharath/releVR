@@ -31,7 +31,13 @@ def search_by_embedding(
       FROM embeddings_text e
       JOIN products p ON p.id = e.product_id
       WHERE e.model = %s
-        AND (%s::text IS NULL OR %s::text = ANY(p.compatible_with))
+        AND (
+          %s::text IS NULL OR EXISTS (
+            SELECT 1 FROM unnest(p.compatible_with) x`
+            WHERE lower(x) = lower(%s::text)
+          )
+        )
+
         AND (%s::numeric IS NULL OR p.price <= %s::numeric)
     )
     SELECT *

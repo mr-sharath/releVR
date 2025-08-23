@@ -12,6 +12,11 @@ load_dotenv()
 
 app = FastAPI(title="releVR API", version="0.1")
 
+from src.compat.rules import normalize_device
+
+# ...
+device = normalize_device(device)
+
 # CORS for later (Vercel UI)
 app.add_middleware(
     CORSMiddleware,
