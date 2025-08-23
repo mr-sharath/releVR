@@ -1,7 +1,7 @@
 import os, numpy as np
 from dotenv import load_dotenv
 from psycopg import connect
-from pgvector.psycopg import register_vector           # <-- keep only this
+from pgvector.psycopg import register_vector 
 from sentence_transformers import SentenceTransformer
 
 load_dotenv()
